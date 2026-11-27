@@ -1,1 +1,57 @@
 
+
+name: JARVIS 2.0 Android APK Builder
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Source Code
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP Project
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Project ZIP not found"
+            exit 1
+          fi
+          mkdir source
+          unzip "$ZIP_FILE" -d source
+          PROJECT_DIR=$(dirname "$(find source -name pubspec.yaml -print -quit)")
+          if [ ! -f "$PROJECT_DIR/pubspec.yaml" ]; then
+            echo "Flutter project not found in ZIP"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Android Project
+        run: flutter create . --platforms=android
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Install Dependencies
+        run: flutter pub get
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Build Android APK
+        run: flutter build apk --release
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Upload APK File
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-2.0-APK
+          path: source/**/build/app/outputs/flutter-apk/app-release.apk
