@@ -1,10 +1,11 @@
 
-name: ULTRON Android APK
+name: ULTRON 2.0 APK Build
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
@@ -25,16 +26,14 @@ jobs:
         with:
           channel: stable
 
-      - name: Install dependencies
+      - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build ULTRON APK
+      - name: Build APK
         run: flutter build apk --release
 
-      
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ULTRON-2.0-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-          
